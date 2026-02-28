@@ -235,6 +235,15 @@ class TestMainCommandIntegration:
         assert "vibe" in result.output
         assert "Showing 1 of 1 sessions" in result.output
 
+    def test_cursor_agent_choice_is_accepted(self, cli_runner, configured_search):
+        """Test that -a cursor is a valid CLI choice."""
+        with patch("fast_resume.cli.SessionSearch", return_value=configured_search):
+            result = cli_runner.invoke(main, ["--list", "-a", "cursor"])
+
+        assert result.exit_code == 0
+        # Configured fixture has no cursor sessions, but the argument is accepted.
+        assert "No sessions found" in result.output
+
     def test_query_search_in_list(self, cli_runner, configured_search):
         """Test that query argument searches sessions."""
         with patch("fast_resume.cli.SessionSearch", return_value=configured_search):

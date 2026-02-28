@@ -165,6 +165,14 @@ Screen {
     color: #00A67E;
 }
 
+#filter-cursor {
+    color: #5EA1FF;
+}
+#filter-cursor.-active {
+    background: #5EA1FF 20%;
+    color: #5EA1FF;
+}
+
 #filter-copilot-cli {
     color: #9CA3AF;
 }
@@ -265,6 +273,10 @@ DataTable > .datatable--hover {
 
 .agent-codex {
     color: #00A67E;
+}
+
+.agent-cursor {
+    color: #5EA1FF;
 }
 
 .agent-copilot {

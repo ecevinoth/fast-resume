@@ -724,10 +724,12 @@ class TestFastResumeAppFilters:
                 # Check for filter buttons
                 all_filter = app.query_one("#filter-all")
                 claude_filter = app.query_one("#filter-claude")
+                cursor_filter = app.query_one("#filter-cursor")
                 vibe_filter = app.query_one("#filter-vibe")
 
                 assert all_filter is not None
                 assert claude_filter is not None
+                assert cursor_filter is not None
                 assert vibe_filter is not None
 
     @pytest.mark.asyncio
@@ -749,6 +751,21 @@ class TestFastResumeAppFilters:
 
                 # Filter button should sync to claude
                 assert app.active_filter == "claude"
+
+    @pytest.mark.asyncio
+    async def test_typing_cursor_keyword_syncs_filter_button(self, mock_search_engine):
+        """Test that typing agent:cursor syncs the filter button."""
+        with patch(
+            "fast_resume.tui.app.SessionSearch", return_value=mock_search_engine
+        ):
+            app = FastResumeApp()
+            async with app.run_test(size=(120, 40)) as pilot:
+                await pilot.pause()
+                search_input = app.query_one("#search-input")
+                search_input.value = "agent:cursor"
+                await pilot.pause()
+
+                assert app.active_filter == "cursor"
 
     @pytest.mark.asyncio
     async def test_filter_button_adds_agent_keyword(self, mock_search_engine):

@@ -13,6 +13,7 @@ from .codex import CodexAdapter
 from .copilot import CopilotAdapter
 from .copilot_vscode import CopilotVSCodeAdapter
 from .crush import CrushAdapter
+from .cursor import CursorAdapter
 from .opencode import OpenCodeAdapter
 from .vibe import VibeAdapter
 
@@ -28,6 +29,7 @@ __all__ = [
     "CopilotAdapter",
     "CopilotVSCodeAdapter",
     "CrushAdapter",
+    "CursorAdapter",
     "OpenCodeAdapter",
     "VibeAdapter",
 ]

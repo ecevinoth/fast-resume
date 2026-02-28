@@ -11,6 +11,7 @@ import pytest
 
 from fast_resume.adapters.base import Session
 from fast_resume.adapters.claude import ClaudeAdapter
+from fast_resume.adapters.cursor import CursorAdapter
 from fast_resume.adapters.vibe import VibeAdapter
 from fast_resume.index import TantivyIndex
 from fast_resume.search import SessionSearch
@@ -771,3 +772,70 @@ class TestProgressiveIndexing:
         # One session should be updated
         assert updated_count == 1
         assert new_count == 0
+
+
+class TestCursorAgentSearch:
+    """Tests for Cursor adapter integration with SessionSearch."""
+
+    def test_filter_and_text_search_for_cursor_sessions(self, temp_dir):
+        """Cursor sessions are discoverable and filterable by agent."""
+        projects_dir = temp_dir / "cursor-projects"
+        project_dir = projects_dir / "Users-test-repo"
+        transcripts_dir = project_dir / "agent-transcripts"
+        transcripts_dir.mkdir(parents=True)
+
+        # Workspace metadata lets the adapter resolve the original repo path.
+        (project_dir / ".workspace-trusted").write_text(
+            json.dumps({"workspacePath": "/Users/test/repo"})
+        )
+
+        transcript_file = transcripts_dir / "cursor-session-1.jsonl"
+        with open(transcript_file, "w") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "role": "user",
+                        "message": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "<user_query>Refactor auth middleware</user_query>",
+                                }
+                            ]
+                        },
+                    }
+                )
+                + "\n"
+            )
+            f.write(
+                json.dumps(
+                    {
+                        "role": "assistant",
+                        "message": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "I'll refactor the middleware.",
+                                }
+                            ]
+                        },
+                    }
+                )
+                + "\n"
+            )
+
+        search = SessionSearch()
+        search.adapters = [CursorAdapter(projects_dir=projects_dir)]
+        search._index = TantivyIndex(index_path=temp_dir / "cursor-index")
+
+        sessions = search.get_all_sessions()
+        assert len(sessions) == 1
+        assert sessions[0].agent == "cursor"
+
+        cursor_only = search.search("", agent_filter="cursor")
+        assert len(cursor_only) == 1
+        assert cursor_only[0].agent == "cursor"
+
+        query_results = search.search("middleware")
+        assert len(query_results) == 1
+        assert query_results[0].agent == "cursor"

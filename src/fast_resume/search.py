@@ -10,6 +10,7 @@ from .adapters import (
     CopilotAdapter,
     CopilotVSCodeAdapter,
     CrushAdapter,
+    CursorAdapter,
     ErrorCallback,
     OpenCodeAdapter,
     Session,
@@ -32,6 +33,7 @@ class SessionSearch:
             CopilotAdapter(),
             CopilotVSCodeAdapter(),
             CrushAdapter(),
+            CursorAdapter(),
             OpenCodeAdapter(),
             VibeAdapter(),
         ]

@@ -11,6 +11,7 @@ AGENTS = {
     "crush": {"color": "#6B51FF", "badge": "crush"},
     "copilot-cli": {"color": "#9CA3AF", "badge": "copilot"},
     "copilot-vscode": {"color": "#007ACC", "badge": "vscode"},
+    "cursor": {"color": "#5EA1FF", "badge": "cursor"},
 }
 
 # Storage paths
@@ -22,6 +23,7 @@ OPENCODE_DB = OPENCODE_DIR / "opencode.db"
 VIBE_DIR = Path.home() / ".vibe" / "logs" / "session"
 CRUSH_PROJECTS_FILE = Path.home() / ".local" / "share" / "crush" / "projects.json"
 COPILOT_DIR = Path.home() / ".copilot" / "session-state"
+CURSOR_PROJECTS_DIR = Path.home() / ".cursor" / "projects"
 
 # Storage location
 CACHE_DIR = Path.home() / ".cache" / "fast-resume"

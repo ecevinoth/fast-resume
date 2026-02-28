@@ -28,7 +28,7 @@ That's why I built `fast-resume`: a command-line tool that aggregates all your c
 - **Direct Resume**: Select, Enter, you're back in your session
 - **Beautiful TUI**: fzf-style interface with agent icons, color-coded results, and live preview
 - **Update Notifications**: Get notified when a new version is available
-- **Multi-Agent Support**: Works with Claude Code, Codex, Copilot, OpenCode, Vibe, Crush, and more
+- **Multi-Agent Support**: Works with Claude Code, Codex, Cursor, Copilot, OpenCode, Vibe, Crush, and more
 
 ## Installation
 
@@ -68,6 +68,7 @@ fr "authentication bug"
 # Filter by agent
 fr -a claude
 fr -a codex
+fr -a cursor
 
 # Filter by directory
 fr -d myproject
@@ -132,6 +133,7 @@ Resume sessions with auto-approve / skip-permissions flags:
 | Claude          | `--dangerously-skip-permissions`             | No            |
 | Codex           | `--dangerously-bypass-approvals-and-sandbox` | Yes           |
 | Copilot CLI     | `--allow-all-tools --allow-all-paths`        | No            |
+| Cursor          | _(n/a)_                                      | —             |
 | Vibe            | `--auto-approve`                             | Yes           |
 | OpenCode        | _(config-based)_                             | —             |
 | Crush           | _(no CLI resume)_                            | —             |
@@ -152,7 +154,7 @@ Arguments:
   QUERY                    Search query (optional)
 
 Options:
-  -a, --agent [claude|codex|copilot-cli|copilot-vscode|crush|opencode|vibe]
+  -a, --agent [claude|codex|copilot-cli|copilot-vscode|crush|cursor|opencode|vibe]
                           Filter by agent
   -d, --directory TEXT    Filter by directory (substring match)
   --no-tui                Output list to stdout instead of TUI
@@ -267,16 +269,16 @@ Top Directories
                       │                                       │
          ┌────────────┴────────────┐                          │
          ▼                         ▼                          ▼
-┌──────────────────┐    ┌───────────────────────────────────────────────────────────────────────────────┐
-│  TantivyIndex    │    │                                 Adapters                                       │
-│                  │    │  ┌────────┐ ┌───────┐ ┌───────┐ ┌─────────┐ ┌───────┐ ┌────────┐ ┌────┐        │
-│ • Fuzzy search   │◄───│  │ Claude │ │ Codex │ │Copilot│ │ Copilot │ │ Crush │ │OpenCode│ │Vibe│        │
-│ • mtime tracking │    │  │        │ │       │ │  CLI  │ │ VS Code │ │       │ │        │ │    │        │
-│                  │    │  └───┬────┘ └───┬───┘ └───┬───┘ └────┬────┘ └───┬───┘ └───┬────┘ └─┬──┘        │
-│ ~/.cache/        │    │      │          │         │          │          │         │        │           │
-│   fast-resume/   │    └──────┼──────────┼─────────┼──────────┼──────────┼─────────┼────────┼───────────┘
+┌──────────────────┐    ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+│  TantivyIndex    │    │                                   Adapters                                                │
+│                  │    │  ┌────────┐ ┌───────┐ ┌───────┐ ┌─────────┐ ┌───────┐ ┌────────┐ ┌────┐ ┌──────┐        │
+│ • Fuzzy search   │◄───│  │ Claude │ │ Codex │ │Copilot│ │ Copilot │ │ Crush │ │OpenCode│ │Vibe│ │Cursor│        │
+│ • mtime tracking │    │  │        │ │       │ │  CLI  │ │ VS Code │ │       │ │        │ │    │ │      │        │
+│                  │    │  └───┬────┘ └───┬───┘ └───┬───┘ └────┬────┘ └───┬───┘ └───┬────┘ └─┬──┘ └──┬───┘        │
+│ ~/.cache/        │    │      │          │         │          │          │         │        │       │            │
+│   fast-resume/   │    └──────┼──────────┼─────────┼──────────┼──────────┼─────────┼────────┼───────┼────────────┘
 └──────────────────┘           ▼          ▼         ▼          ▼          ▼         ▼        ▼
-                          ~/.claude/ ~/.codex/ ~/.copilot/  VS Code/   crush.db opencode/ ~/.vibe/
+                          ~/.claude/ ~/.codex/ ~/.copilot/  VS Code/   crush.db opencode/ ~/.vibe/ ~/.cursor/
 ```
 
 ### Session Parsing
@@ -292,6 +294,7 @@ Each agent stores sessions differently. Adapters normalize them into a common `S
 | Crush          | SQLite DB at `<project>/crush.db`                    | Query `sessions` and `messages` tables directly, parse JSON `parts` column                  |
 | OpenCode       | Split JSON in `~/.local/share/opencode/storage/`     | Lazy-load `message/` and `part/` per session for progressive indexing                       |
 | Vibe           | JSON in `~/.vibe/logs/session/session_*.json`        | Parse `messages` array with role-based content                                              |
+| Cursor         | JSONL in `~/.cursor/projects/*/agent-transcripts/`   | Parse `user`/`assistant` content, prefer `<user_query>` for titles, map workspace metadata  |
 
 **The normalized Session structure:**
 
@@ -299,7 +302,7 @@ Each agent stores sessions differently. Adapters normalize them into a common `S
 @dataclass
 class Session:
     id: str              # Unique identifier (usually filename or UUID)
-    agent: str           # "claude", "codex", "copilot-cli", "copilot-vscode", "crush", "opencode", "vibe"
+    agent: str           # "claude", "codex", "copilot-cli", "copilot-vscode", "crush", "cursor", "opencode", "vibe"
     title: str           # Summary or first user message (max 100 chars)
     directory: str       # Working directory where session was created
     timestamp: datetime  # Last modified time
@@ -442,6 +445,7 @@ Each adapter returns the appropriate command:
 | Codex          | `codex resume <id>`             | `codex --dangerously-bypass-approvals-and-sandbox resume <id>` |
 | Copilot CLI    | `copilot --resume <id>`         | `copilot --allow-all-tools --allow-all-paths --resume <id>`    |
 | Copilot VSCode | `code <directory>`              | _(no change)_                                                  |
+| Cursor         | `cursor <directory>`            | _(no change)_                                                  |
 | OpenCode       | `opencode <dir> --session <id>` | _(no change)_                                                  |
 | Vibe           | `vibe --resume <id>`            | `vibe --auto-approve --resume <id>`                            |
 | Crush          | `crush`                         | _(no change)_                                                  |
@@ -504,6 +508,7 @@ fast-resume/
 │       ├── copilot.py      # GitHub Copilot CLI adapter
 │       ├── copilot_vscode.py # VS Code Copilot Chat adapter
 │       ├── crush.py        # Crush adapter
+│       ├── cursor.py       # Cursor transcript adapter
 │       ├── opencode.py     # OpenCode adapter
 │       └── vibe.py         # Vibe adapter
 ├── tests/                  # pytest test suite
